@@ -71,6 +71,30 @@
       "historia": "Nadie sabe el verdadero nombre de la mujer que da clases clandestinas sobre cómo \"desaparecer en público\": cómo cambiar de postura para no ser reconocible, cómo hablar para que nadie recuerde tu voz, cómo construir una rutina tan predecible que se vuelve invisible. Sus alumnos llegan huyendo de algo —un ex, una deuda, un pasado— pero ella nunca pregunta de qué. Cuando uno de sus alumnos más recientes empieza a investigar quién es realmente la maestra, descubre que el manual no fue escrito para enseñar a otros a esconderse: fue el diario de cómo ella aprendió a esconderse de sí misma.",
       "paginas": 295,
       "anio": 2024
+    },
+    {
+      "id": "lib-007",
+      "titulo": "El Peso de las Horas Cortas",
+      "autor": "Ibán Cifuentes",
+      "genero": "Drama histórico",
+      "colorLomo": "#8a5a2a",
+      "colorAcento": "#e8e3d3",
+      "sinopsisCorta": "Un reloj de pueblo deja de coincidir con el resto del mundo.",
+      "historia": "En 1947, el único reloj público de Santa Rosa de Ocón empieza a perder cuatro minutos cada día, y nadie logra repararlo. El relojero del pueblo, Hilario Méndez, sospecha que el reloj no está fallando: está marcando otra hora, la de un pueblo que ya no existe en el mapa pero que sigue vivo en la memoria de los más viejos. A través de tres generaciones de la misma familia, la novela sigue cómo un objeto cotidiano se convierte en el único testigo fiable de una historia que el pueblo decidió olvidar oficialmente, y que solo el tiempo —mal medido, pero honesto— se niega a borrar.",
+      "paginas": 334,
+      "anio": 2018
+    },
+    {
+      "id": "lib-008",
+      "titulo": "Catálogo de Tormentas Pequeñas",
+      "autor": "Noelia Aguirre",
+      "genero": "Cuentos",
+      "colorLomo": "#2a4a6b",
+      "colorAcento": "#c9a35f",
+      "sinopsisCorta": "Doce cuentos sobre el instante exacto antes de que algo cambie.",
+      "historia": "Esta colección reúne doce relatos breves, cada uno detenido en el segundo justo antes de una decisión irreversible: la mano sobre el picaporte, la llamada que aún no se contesta, la maleta a medio hacer. Noelia Aguirre no muestra las consecuencias, solo la tensión que las precede, dejando que el lector complete lo que vendrá después. El resultado es un libro sobre la espera como lugar narrativo propio, donde lo que no ha pasado todavía pesa tanto como lo que ya pasó.",
+      "paginas": 198,
+      "anio": 2023
     }
   ],
   "renta": [
@@ -133,10 +157,43 @@
       "moneda": "GTQ",
       "diasRenta": 10,
       "disponible": true
+    },
+    {
+      "id": "ren-007",
+      "tituloId": "lib-007",
+      "titulo": "El Peso de las Horas Cortas",
+      "autor": "Ibán Cifuentes",
+      "precioRenta": 24,
+      "moneda": "GTQ",
+      "diasRenta": 15,
+      "disponible": true
+    },
+    {
+      "id": "ren-008",
+      "tituloId": "lib-008",
+      "titulo": "Catálogo de Tormentas Pequeñas",
+      "autor": "Noelia Aguirre",
+      "precioRenta": 18,
+      "moneda": "GTQ",
+      "diasRenta": 10,
+      "disponible": true
     }
   ],
   "configuracion": {
     "nombreSitio": "Libros Blue",
-    "urlGoogleForm": "https://forms.gle/REEMPLAZAR-CON-TU-FORMULARIO"
+    "paypalUsuario": "usuario",
+    "direccion": {
+      "calle": "4ta Avenida 7-21, Zona 1",
+      "ciudad": "Ciudad de Guatemala",
+      "horario": "Lunes a sábado, 9:00 a 18:00",
+      "telefono": "+502 5555-1234",
+      "nota": "Dirección de muestra — reemplázala por la ubicación real de tu negocio."
+    },
+    "metodosPago": [
+      { "nombre": "PayPal", "descripcion": "Pago seguro con tarjeta o saldo PayPal" },
+      { "nombre": "NubeCash", "descripcion": "Billetera digital" },
+      { "nombre": "RecibePay", "descripcion": "Pago contra entrega" },
+      { "nombre": "TarjetaLumen", "descripcion": "Crédito y débito" }
+    ]
   }
 }

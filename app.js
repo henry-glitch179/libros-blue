@@ -1,6 +1,6 @@
 /* ============================================================
    LIBROS BLUE — app.js
-   Carga datos desde data/libros.json y construye toda la UI.
+   Carga datos desde libros.json y construye toda la UI.
    ============================================================ */
 
 const state = {
@@ -14,26 +14,37 @@ document.addEventListener('DOMContentLoaded', init);
 
 async function init(){
   try{
-    const res = await fetch('data/libros.json');
+    const res = await fetch('libros.json');
+    if(!res.ok) throw new Error('respuesta no OK');
     const data = await res.json();
     state.libros = data.catalogo;
     state.renta = data.renta;
     state.config = data.configuracion;
   }catch(err){
-    console.error('No se pudo cargar data/libros.json', err);
-    return;
+    // Si fetch falla (ej. abriendo el archivo localmente con file://),
+    // usamos el respaldo embebido cargado por libros.embedded.js
+    if(window.LIBROS_BLUE_DATA){
+      console.warn('fetch a libros.json falló, usando datos embebidos de respaldo.', err);
+      state.libros = window.LIBROS_BLUE_DATA.catalogo;
+      state.renta = window.LIBROS_BLUE_DATA.renta;
+      state.config = window.LIBROS_BLUE_DATA.configuracion;
+    }else{
+      console.error('No se pudo cargar libros.json y no hay respaldo embebido.', err);
+      return;
+    }
   }
 
   buildHeroLibrary();
   renderCatalogo();
   renderRentaLista();
+  renderVisitaPago();
   wireRailDrag();
   wireRailArrows();
   wireModal();
 }
 
 /* ---------------------------------------------------------
-   1. HERO — biblioteca generativa en SVG (estanterías + lámparas)
+   1. HERO — archivo generativo en SVG (cajoneras + sellos)
    --------------------------------------------------------- */
 function buildHeroLibrary(){
   const shelvesLeft = document.getElementById('shelvesLeft');
@@ -42,31 +53,31 @@ function buildHeroLibrary(){
   if(!shelvesLeft || !shelvesRight) return;
 
   const ns = 'http://www.w3.org/2000/svg';
-  const bookColors = ['#3a6ea5','#7a3b46','#1f4e5f','#4a5a3a','#5a2e6b','#c9a35f','#2a2a3a','#3a6ea5'];
+  // Tonos de lomo coherentes con el papel envejecido + acentos de tinta/sello
+  const bookColors = ['#1f3a5f','#9c2b2b','#3d6694','#5a5142','#7a6a4a','#3d3528','#1f3a5f','#9c2b2b'];
 
-  // Construye una "pared" de estantería en perspectiva, con filas de lomos.
+  // Construye una "pared" de cajoneras de archivo en perspectiva.
   function buildWall(group, originX, depthDir){
-    // depthDir: -1 para pared izquierda (se aleja hacia la derecha), +1 para derecha
     const rows = 6;
     for(let r=0; r<rows; r++){
       const t = r / (rows-1); // 0 = cerca, 1 = lejos
-      const y = 900 - t*640;          // de abajo hacia el punto de fuga
+      const y = 900 - t*640;
       const xNear = originX;
       const xFar = 800 + depthDir * (120 + t*40);
       const rowHeight = 70 - t*40;
 
-      // Repisa (estante horizontal)
+      // Repisa del cajón
       const shelf = document.createElementNS(ns,'rect');
       const shelfW = Math.abs(xFar - xNear);
       shelf.setAttribute('x', Math.min(xNear,xFar));
       shelf.setAttribute('y', y);
       shelf.setAttribute('width', shelfW);
       shelf.setAttribute('height', Math.max(4, 10 - t*6));
-      shelf.setAttribute('fill', '#040810');
-      shelf.setAttribute('opacity', (0.9 - t*0.3).toFixed(2));
+      shelf.setAttribute('fill', '#3d3528');
+      shelf.setAttribute('opacity', (0.35 - t*0.18).toFixed(2));
       group.appendChild(shelf);
 
-      // Lomos de libros sobre la repisa
+      // Lomos/fichas sobre la repisa
       const nBooks = Math.max(3, Math.round(10 - t*6));
       const usableW = shelfW * 0.92;
       const startX = Math.min(xNear,xFar) + shelfW*0.04;
@@ -82,7 +93,7 @@ function buildHeroLibrary(){
         rect.setAttribute('height', bh.toFixed(1));
         const color = bookColors[(i+r) % bookColors.length];
         rect.setAttribute('fill', color);
-        rect.setAttribute('opacity', (0.85 - t*0.45).toFixed(2));
+        rect.setAttribute('opacity', (0.55 - t*0.32).toFixed(2));
         rect.setAttribute('rx', '0.6');
         group.appendChild(rect);
       }
@@ -92,32 +103,32 @@ function buildHeroLibrary(){
   buildWall(shelvesLeft, 0, -1);
   buildWall(shelvesRight, 1600, 1);
 
-  // Lámparas colgantes con halo, distribuidas sobre el pasillo
-  const lampPositions = [
-    {x:560, y:120}, {x:800, y:90}, {x:1040, y:120}
+  // Sellos circulares flotantes (en vez de lámparas), como si flotaran
+  // sobre el archivo, marcando el aire con tinta.
+  const selloPositions = [
+    {x:560, y:140, r:30}, {x:800, y:100, r:36}, {x:1040, y:150, r:26}
   ];
-  lampPositions.forEach((p, idx) => {
+  selloPositions.forEach((p) => {
     const wrap = document.createElementNS(ns,'g');
+    wrap.setAttribute('transform', `rotate(-10 ${p.x} ${p.y})`);
 
-    const wire = document.createElementNS(ns,'line');
-    wire.setAttribute('x1', p.x); wire.setAttribute('y1', 0);
-    wire.setAttribute('x2', p.x); wire.setAttribute('y2', p.y);
-    wire.setAttribute('stroke', '#1a2740'); wire.setAttribute('stroke-width','1.5');
-    wrap.appendChild(wire);
+    const ring = document.createElementNS(ns,'circle');
+    ring.setAttribute('cx', p.x); ring.setAttribute('cy', p.y);
+    ring.setAttribute('r', p.r);
+    ring.setAttribute('fill', 'none');
+    ring.setAttribute('stroke', '#9c2b2b');
+    ring.setAttribute('stroke-width', '1.5');
+    ring.setAttribute('opacity', '0.22');
+    wrap.appendChild(ring);
 
-    const halo = document.createElementNS(ns,'circle');
-    halo.setAttribute('cx', p.x); halo.setAttribute('cy', p.y+14);
-    halo.setAttribute('r', 70);
-    halo.setAttribute('fill', '#c9a35f');
-    halo.setAttribute('opacity', '0.10');
-    halo.setAttribute('class','lamp-halo');
-    wrap.appendChild(halo);
-
-    const bulb = document.createElementNS(ns,'circle');
-    bulb.setAttribute('cx', p.x); bulb.setAttribute('cy', p.y+10);
-    bulb.setAttribute('r', 6);
-    bulb.setAttribute('fill', '#f4e3b0');
-    wrap.appendChild(bulb);
+    const ring2 = document.createElementNS(ns,'circle');
+    ring2.setAttribute('cx', p.x); ring2.setAttribute('cy', p.y);
+    ring2.setAttribute('r', p.r - 6);
+    ring2.setAttribute('fill', 'none');
+    ring2.setAttribute('stroke', '#9c2b2b');
+    ring2.setAttribute('stroke-width', '1');
+    ring2.setAttribute('opacity', '0.15');
+    wrap.appendChild(ring2);
 
     lamps.appendChild(wrap);
   });
@@ -131,20 +142,24 @@ function renderCatalogo(){
   if(!rail) return;
   rail.innerHTML = '';
 
-  state.libros.forEach(libro => {
+  state.libros.forEach((libro, idx) => {
     const card = document.createElement('div');
     card.className = 'book';
     card.tabIndex = 0;
     card.setAttribute('role','button');
     card.setAttribute('aria-label', `Ver historia de ${libro.titulo}`);
 
+    const fichaNum = String(idx + 1).padStart(3, '0');
+
     card.innerHTML = `
-      <div class="book-spine" style="background:${libro.colorLomo}; color:${libro.colorAcento};">
-        <span class="book-genero">${libro.genero}</span>
+      <div class="book-card" style="border-left:3px solid ${libro.colorLomo};">
         <div>
+          <span class="book-genero">${libro.genero}</span>
+          <div class="book-ficha-num">Ficha N.º ${fichaNum}</div>
           <div class="book-titulo">${libro.titulo}</div>
           <div class="book-autor">${libro.autor}</div>
         </div>
+        <div class="book-sello" style="color:${libro.colorLomo};">Blue<br>${libro.anio}</div>
       </div>
       <div class="book-caption">
         <div class="book-titulo-cap">${libro.titulo}</div>
@@ -286,7 +301,7 @@ function selectRenta(id){
   const detalle = document.getElementById('rentaDetalle');
   if(!item || !libro || !detalle) return;
 
-  const formUrl = buildFormUrl(item, libro);
+  const paypalUrl = buildPaypalUrl(item, libro);
 
   detalle.innerHTML = `
     <p class="rd-genero">${libro.genero}</p>
@@ -298,24 +313,62 @@ function selectRenta(id){
         <span class="rd-precio">Q${item.precioRenta}</span>
         <small>Renta por ${item.diasRenta} días</small>
       </div>
-      <a class="rd-cta" href="${formUrl}" target="_blank" rel="noopener noreferrer">
-        Rentar este libro
+      <a class="rd-cta rd-cta-paypal" href="${paypalUrl}" target="_blank" rel="noopener noreferrer">
+        <span class="paypal-icon" aria-hidden="true">⟡</span> Pagar con PayPal
       </a>
     </div>
   `;
 }
 
-/* Construye la URL del Google Form, pre-llenando el título si el
-   formulario usa parámetros prellenados (entry.XXXXXXXX). Si no se
-   configuró un Form real, simplemente enlaza a la URL base. */
-function buildFormUrl(item, libro){
-  const base = state.config.urlGoogleForm || '#';
-  if(base === '#' ) return '#';
-  try{
-    const url = new URL(base);
-    url.searchParams.set('usp', 'pp_url');
-    return url.toString();
-  }catch{
-    return base;
+/* Construye la URL de PayPal.me con el monto de la renta precargado.
+   IMPORTANTE: paypal.me usa el monto en la moneda configurada en la
+   cuenta de PayPal del destinatario (no convierte divisas). Verifica
+   que tu cuenta esté configurada en la misma moneda que tus precios
+   (o ajusta los precios) antes de publicar. */
+function buildPaypalUrl(item, libro){
+  const usuario = state.config.paypalUsuario;
+  if(!usuario) return '#';
+  // Formato estándar: paypal.me/usuario/MONTO
+  return `https://paypal.me/${usuario}/${item.precioRenta}`;
+}
+
+/* ---------------------------------------------------------
+   5. VISITA Y PAGO — dirección, horario y marcas de pago (ficticias)
+   --------------------------------------------------------- */
+function renderVisitaPago(){
+  const dir = state.config.direccion;
+  const metodos = state.config.metodosPago || [];
+  const paypalUsuario = state.config.paypalUsuario;
+  const paypalGeneral = paypalUsuario ? `https://paypal.me/${paypalUsuario}` : '#';
+
+  const direccionEl = document.getElementById('visitaDireccion');
+  const notaEl = document.getElementById('visitaNota');
+  const pagoGrid = document.getElementById('pagoGrid');
+  const btnForm = document.getElementById('btnPagoForm');
+
+  if(direccionEl && dir){
+    direccionEl.innerHTML = `
+      ${dir.calle}<br>
+      ${dir.ciudad}<br>
+      ${dir.horario}<br>
+      ${dir.telefono}
+    `;
+  }
+  if(notaEl && dir){
+    notaEl.textContent = dir.nota || '';
+  }
+
+  if(pagoGrid){
+    pagoGrid.innerHTML = metodos.map(m => `
+      <div class="pago-chip">
+        <span class="pago-chip-nombre">${m.nombre}</span>
+        <span class="pago-chip-desc">${m.descripcion}</span>
+      </div>
+    `).join('');
+  }
+
+  if(btnForm){
+    btnForm.setAttribute('href', paypalGeneral);
+    btnForm.textContent = 'Pagar con PayPal';
   }
 }
